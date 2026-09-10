@@ -1,0 +1,194 @@
+@page "/notes/{Id:int}"
+@rendermode InteractiveServer
+@inject NotesService NotesService
+
+<div class="page-content">
+    @if (_note is null)
+    {
+        <p><em>Loading…</em></p>
+    }
+    else
+    {
+        @if (_editing)
+        {
+            <input @bind="_editFileName"
+                   style="font-family:var(--font-serif); font-size:1.5rem; font-weight:600; width:100%; margin-bottom:0.75rem; padding:0.3rem" />
+        }
+        else
+        {
+            <h3>@_note.FileName</h3>
+        }
+
+        <h4>Summary</h4>
+
+        @if (_editing)
+        {
+            <textarea @bind="_editSummary" rows="10"
+                      style="width:100%; font-family:var(--font-sans); padding:0.75rem; border:1px solid var(--rule); border-radius:4px"></textarea>
+            <div style="margin-top:0.6rem">
+                <button class="btn" @onclick="SaveEdits">Save changes</button>
+                <button class="btn-ghost" @onclick="CancelEdit">Cancel</button>
+            </div>
+        }
+        else
+        {
+            <div class="ruled-sheet">
+                <p>@_note.Summary</p>
+            </div>
+            <button class="btn-ghost" @onclick="StartEdit">Edit note</button>
+        }
+
+        <div style="margin-top:1.5rem">
+            <button class="btn" @onclick="GenerateQuiz" disabled="@_generating">
+                @(_generating ? "Generating…" : "Generate quiz")
+            </button>
+        </div>
+
+        @if (_errorMessage is not null)
+        {
+            <div class="confirm-panel">
+                <p style="margin:0; color:var(--incorrect)">@_errorMessage</p>
+            </div>
+        }
+
+        @if (_quiz is not null)
+        {
+            <h4 style="margin-top:2rem">Quiz</h4>
+
+            @if (_submitted)
+            {
+                <div class="score-badge">@_score / @_quiz.Questions.Count</div>
+                <div><button class="btn-ghost" @onclick="RetakeQuiz">Retake quiz</button></div>
+            }
+
+            @for (int i = 0; i < _quiz.Questions.Count; i++)
+            {
+                var q = _quiz.Questions[i];
+                var qIndex = i;
+
+                <div class="quiz-question">
+                    <p style="font-weight:600; margin-bottom:0.7rem">@(qIndex + 1). @q.Question</p>
+
+                    @for (int j = 0; j < q.Options.Count; j++)
+                    {
+                        var opt = q.Options[j];
+                        var letter = ((char)('A' + j)).ToString();
+                        var isSelected = _selectedAnswers.TryGetValue(qIndex, out var sel) && sel == opt;
+                        var isCorrect = opt == q.CorrectAnswer;
+
+                        string cls = "bubble-option";
+                        if (_submitted && isCorrect) cls += " correct";
+                        else if (_submitted && isSelected && !isCorrect) cls += " incorrect";
+                        else if (isSelected) cls += " selected";
+
+                        <label class="@cls">
+                            <input type="radio" name="@("q" + qIndex)" disabled="@_submitted" checked="@isSelected"
+                                   @onchange="() => SelectAnswer(qIndex, opt)" />
+                            <span class="bubble-letter">@letter</span>
+                            <span>@opt</span>
+                        </label>
+                    }
+
+                    @if (_submitted && !string.IsNullOrWhiteSpace(q.Explanation))
+                    {
+                        <p style="margin-top:0.6rem; color:#6B6355"><em>@q.Explanation</em></p>
+                    }
+                </div>
+            }
+
+            @if (!_submitted)
+            {
+                <button class="btn" @onclick="SubmitQuiz" disabled="@(_selectedAnswers.Count < _quiz.Questions.Count)">
+                    Submit answers
+                </button>
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private NoteDocument? _note;
+    private Quiz? _quiz;
+    private bool _generating = false;
+    private string? _errorMessage;
+
+    private bool _editing = false;
+    private string _editFileName = "";
+    private string _editSummary = "";
+
+    private Dictionary<int, string> _selectedAnswers = new();
+    private bool _submitted = false;
+    private int _score = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _note = await NotesService.GetByIdAsync(Id);
+    }
+
+    private void StartEdit()
+    {
+        if (_note is null) return;
+        _editFileName = _note.FileName;
+        _editSummary = _note.Summary ?? "";
+        _editing = true;
+    }
+
+    private void CancelEdit() => _editing = false;
+
+    private async Task SaveEdits()
+    {
+        await NotesService.UpdateAsync(Id, _editFileName, _editSummary);
+        _note = await NotesService.GetByIdAsync(Id);
+        _editing = false;
+    }
+
+    private async Task GenerateQuiz()
+    {
+        _errorMessage = null;
+        _generating = true;
+        try
+        {
+            _quiz = await NotesService.GenerateQuizForNoteAsync(Id);
+            _selectedAnswers.Clear();
+            _submitted = false;
+            _score = 0;
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Quiz generation failed: {ex.Message}";
+        }
+        finally
+        {
+            _generating = false;
+        }
+    }
+
+    private void SelectAnswer(int questionIndex, string option)
+    {
+        if (_submitted) return;
+        _selectedAnswers[questionIndex] = option;
+    }
+
+    private void SubmitQuiz()
+    {
+        if (_quiz is null) return;
+        _score = 0;
+        for (int i = 0; i < _quiz.Questions.Count; i++)
+        {
+            if (_selectedAnswers.TryGetValue(i, out var chosen) &&
+                chosen == _quiz.Questions[i].CorrectAnswer)
+            {
+                _score++;
+            }
+        }
+        _submitted = true;
+    }
+
+    private void RetakeQuiz()
+    {
+        _selectedAnswers.Clear();
+        _submitted = false;
+        _score = 0;
+    }
+}
