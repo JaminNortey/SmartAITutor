@@ -1,25 +1,25 @@
-SmartAITutor
+**SmartAITutor**
 
 An AI-powered study assistant built with C# and ASP.NET Core Blazor that extracts text from uploaded PDF study materials to generate interactive explanations, summaries, and Q&A support.
 
-OVERVIEW
+**OVERVIEW**
 
 SmartAITutor helps students turn dense lecture notes, textbooks, and academic PDFs into structured, conversational study sessions. Built as a full-stack web application on the .NET ecosystem, it combines Blazor UI components with server-side PDF text extraction and LLM API integration.
 
-Key Features
+**Key Features**
 • PDF Document Ingestion: Upload academic PDFs and extract structured text for downstream processing.
 • Context-Aware Tutoring: Ask follow-up questions grounded directly in the uploaded document's content.
 • Interactive Blazor UI: Responsive, component-driven web interface built with C# and Razor components.
 • Session & History Management: Organize study materials and review generated explanations across sessions.
 
-TECH STACK
+**TECH STACK**
 
 • Frontend & Backend: C#, ASP.NET Core Blazor
 • PDF Processing: .NET PDF parsing library (e.g., PdfPig / iText7)
 • AI / LLM Integration: LLM REST API integration (Gemini)
 • Database / Persistence: Entity Framework Core
 
-PROJECT STRUCTURE
+**PROJECT STRUCTURE**
 
 SmartAITutor/
 ├── Components/          # Blazor UI pages and reusable Razor components
@@ -29,13 +29,13 @@ SmartAITutor/
 ├── appsettings.json     # Application configuration
 └── Program.cs           # App startup and dependency injection setup
 
-GETTING STARTED
+**GETTING STARTED**
 
-Prerequisites
+**Prerequisites**
 • .NET SDK (8.0 or later)
 • An API key for your configured LLM provider
 
-Installation & Setup
+**Installation & Setup**
 
 Clone the repository:
 git clone https://github.com/JaminNortey/SmartAITutor.git
